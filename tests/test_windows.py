@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Windows Integration Test for DogAgent"""
 
 import sys
 import os
@@ -12,16 +11,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-
 def test_master_components():
-    """Test master side components"""
+    
     from master.commands import CommandBuilder, Command
     from master.config import MasterConfig
 
-    # Test command builder
     builder = CommandBuilder()
 
-    # Test various commands
     commands = [
         ('坐下', 1),
         ('查看文件', 2),
@@ -34,57 +30,47 @@ def test_master_components():
         assert cmd.level == expected_level, f"{text} should be level {expected_level}"
         print(f"  OK: {text} -> L{cmd.level}")
 
-    # Test config
     config = MasterConfig('test_master_config.json')
     assert config.get('mode') == 'auto'
     assert config.get('lan_port') == 17720
     assert config.get('tcp_port') == 17721
     print("  OK: Config loaded")
 
-    # Cleanup
     if os.path.exists('test_master_config.json'):
         os.remove('test_master_config.json')
 
-
 def test_dog_components():
-    """Test dog side components"""
+    
     from dog.core import DogCore
     from dog.config import DogConfig
 
-    # Test config
     config = DogConfig('test_dog_config.json')
     assert config.dog_id is not None
     assert config.get('mode') == 'auto'
     print("  OK: Dog config loaded")
 
-    # Cleanup
     if os.path.exists('test_dog_config.json'):
         os.remove('test_dog_config.json')
 
-
 def test_udp_broadcast():
-    """Test UDP broadcast on Windows"""
+    
     try:
-        # Create sender
+
         sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sender.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
 
-        # Create receiver
         receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         receiver.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         receiver.bind(('', 0))
         port = receiver.getsockname()[1]
         receiver.settimeout(2)
 
-        # Create test message
         magic = 0x574F4F46
         test_id = b'\x01' * 16
         msg = struct.pack('!I16sBBH', magic, test_id, 1, 0, 17721)
 
-        # Send to localhost
         sender.sendto(msg, ('127.0.0.1', port))
 
-        # Receive
         data, addr = receiver.recvfrom(1024)
         assert len(data) == 24
         assert data[:4] == b'WOOF'
@@ -98,11 +84,10 @@ def test_udp_broadcast():
         print(f"  FAIL: UDP broadcast: {e}")
         raise
 
-
 def test_tcp_connection():
-    """Test TCP connection on Windows"""
+    
     try:
-        # Create server
+
         server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         server.bind(('127.0.0.1', 0))
@@ -125,17 +110,14 @@ def test_tcp_connection():
         t = threading.Thread(target=accept_thread)
         t.start()
 
-        # Create client
         client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         client.connect(('127.0.0.1', port))
 
-        # Send test message
         magic = 0x574F4F46
         payload = b'Hello Dog!'
         header = struct.pack('!II', magic, len(payload))
         client.sendall(header + payload)
 
-        # Receive response
         response = client.recv(1024)
         assert response == b'OK'
 
@@ -149,23 +131,19 @@ def test_tcp_connection():
         print(f"  FAIL: TCP connection: {e}")
         raise
 
-
 def test_command_serialization():
-    """Test command serialization"""
+    
     from master.commands import Command
 
-    # Create command
     cmd = Command("测试命令", level=2)
     serialized = cmd.serialize()
 
-    # Parse JSON
     data = json.loads(serialized)
     assert data['text'] == '测试命令'
     assert data['level'] == 2
     assert 'id' in data
     assert 'created_at' in data
 
-    # Deserialize
     cmd2 = Command.deserialize(serialized)
     assert cmd2.text == cmd.text
     assert cmd2.level == cmd.level
@@ -173,13 +151,11 @@ def test_command_serialization():
 
     print("  OK: Command serialization")
 
-
 def test_protocol_constants():
-    """Test protocol constants"""
-    magic = 0x574F4F46  # "WOOF"
+    
+    magic = 0x574F4F46
     assert struct.pack('!I', magic) == b'WOOF'
 
-    # Test header format
     msg_id = 0x12345678
     payload_len = 1024
     msg_type = 0x20
@@ -187,7 +163,6 @@ def test_protocol_constants():
     header = struct.pack('!IIIBBH', magic, msg_id, payload_len, msg_type, 0, 0)
     assert len(header) == 16
 
-    # Parse back
     parsed = struct.unpack('!IIIBBH', header)
     assert parsed[0] == magic
     assert parsed[1] == msg_id
@@ -196,13 +171,11 @@ def test_protocol_constants():
 
     print("  OK: Protocol constants")
 
-
 def test_network_interfaces():
-    """Test network interface detection"""
+    
     hostname = socket.gethostname()
     local_ip = socket.gethostbyname(hostname)
     print(f"  OK: Hostname={hostname}, IP={local_ip}")
-
 
 def main():
     print("=" * 50)
@@ -240,7 +213,6 @@ def main():
     print("=" * 50)
 
     return failed == 0
-
 
 if __name__ == '__main__':
     success = main()

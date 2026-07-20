@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""DogAgent Dog - Core execution engine"""
 
 import os
 import sys
@@ -9,15 +8,14 @@ import subprocess
 import platform
 from pathlib import Path
 
-
 class DogCore:
-    """Core execution engine for the dog"""
+    
 
     def __init__(self, dog):
         self.dog = dog
         self.connector = dog.connector
         self.commands = {
-            # Level 1: Simple responses
+
             '坐下': self._cmd_sit,
             '叫一声': self._cmd_bark,
             '汪汪': self._cmd_bark,
@@ -27,7 +25,6 @@ class DogCore:
             '站起': self._cmd_stand,
             'status': self._cmd_status,
 
-            # Level 2: Tool commands
             '查看': self._cmd_read,
             '运行': self._cmd_run,
             '执行': self._cmd_exec,
@@ -39,7 +36,6 @@ class DogCore:
             'exec': self._cmd_exec,
             'delete': self._cmd_delete,
 
-            # Level 3: Compound commands
             '整理': self._cmd_organize,
             '分析': self._cmd_analyze,
             '创建': self._cmd_create,
@@ -49,7 +45,6 @@ class DogCore:
             'create': self._cmd_create,
             'search': self._cmd_search,
 
-            # Level 4: Patrol
             '巡逻': self._cmd_patrol,
             '监控': self._cmd_monitor,
             '守护': self._cmd_guard,
@@ -61,34 +56,31 @@ class DogCore:
         self.patrol_thread = None
 
     def run(self):
-        """Main execution loop"""
+        
         while self.dog.running:
-            # Check for commands
+
             if self.connector.has_command():
                 cmd = self.connector.get_command()
                 result = self.execute(cmd)
                 self.connector.send_result(result)
 
-            # Heartbeat
             if self.connector.is_connected():
                 self.connector.send_heartbeat()
 
             time.sleep(0.1)
 
     def execute(self, command):
-        """Execute a command"""
+        
         try:
-            # Parse command
+
             parts = command.text.split(' ', 1)
             cmd_type = parts[0]
             args = parts[1] if len(parts) > 1 else ''
 
-            # Find handler
             handler = self.commands.get(cmd_type)
             if handler:
                 return handler(args)
 
-            # Try AI-powered compound command
             if command.level >= 3:
                 return self._ai_execute(command)
 
@@ -97,7 +89,6 @@ class DogCore:
         except Exception as e:
             return f"执行错误: {str(e)}"
 
-    # Level 1: Simple responses
     def _cmd_sit(self, args):
         return "🐕 坐下了！汪！"
 
@@ -125,9 +116,8 @@ class DogCore:
         }
         return json.dumps(info, ensure_ascii=False)
 
-    # Level 2: Tool commands
     def _cmd_read(self, args):
-        """Read file contents"""
+        
         if not args:
             return "请指定要查看的文件路径"
         try:
@@ -143,11 +133,11 @@ class DogCore:
             return f"读取失败: {str(e)}"
 
     def _cmd_run(self, args):
-        """Run a command"""
+        
         if not args:
             return "请指定要运行的命令"
         try:
-            # Windows 下使用 chcp 65001 切换到 UTF-8 代码页
+
             if platform.system() == 'Windows':
                 cmd = f'chcp 65001 >nul && {args}'
             else:
@@ -168,11 +158,11 @@ class DogCore:
             return f"执行失败: {str(e)}"
 
     def _cmd_exec(self, args):
-        """Execute code/script"""
+        
         return self._cmd_run(args)
 
     def _cmd_delete(self, args):
-        """Delete a file"""
+        
         if not args:
             return "请指定要删除的文件"
         try:
@@ -186,7 +176,7 @@ class DogCore:
             return f"删除失败: {str(e)}"
 
     def _cmd_move(self, args):
-        """Move a file"""
+        
         parts = args.split()
         if len(parts) < 2:
             return "用法: 移动 <源路径> <目标路径>"
@@ -199,7 +189,7 @@ class DogCore:
             return f"移动失败: {str(e)}"
 
     def _cmd_copy(self, args):
-        """Copy a file"""
+        
         parts = args.split()
         if len(parts) < 2:
             return "用法: 复制 <源路径> <目标路径>"
@@ -212,31 +202,29 @@ class DogCore:
         except Exception as e:
             return f"复制失败: {str(e)}"
 
-    # Level 3: Compound commands
     def _cmd_organize(self, args):
-        """Organize files"""
+        
         return "🐕 正在整理文件系统...（此功能需要AI支持）"
 
     def _cmd_analyze(self, args):
-        """Analyze content"""
+        
         return "🐕 正在分析...（此功能需要AI支持）"
 
     def _cmd_create(self, args):
-        """Create something"""
+        
         return "🐕 正在创建...（此功能需要AI支持）"
 
     def _cmd_search(self, args):
-        """Search for something"""
+        
         return "🐕 正在搜索...（此功能需要AI支持）"
 
     def _ai_execute(self, command):
-        """AI-powered execution for complex commands"""
-        # Placeholder for AI integration
+        
+
         return f"🐕 收到复杂指令: {command.text}\n需要AI引擎支持才能执行此类指令"
 
-    # Level 4: Patrol
     def _cmd_patrol(self, args):
-        """Start/stop patrol mode"""
+        
         self.patrol_active = not self.patrol_active
         if self.patrol_active:
             return "🐕 进入巡逻模式，将持续监控并报告异常！"
@@ -244,9 +232,9 @@ class DogCore:
             return "🐕 退出巡逻模式"
 
     def _cmd_monitor(self, args):
-        """Monitor system"""
+        
         return self._cmd_patrol(args)
 
     def _cmd_guard(self, args):
-        """Guard mode"""
+        
         return self._cmd_patrol(args)

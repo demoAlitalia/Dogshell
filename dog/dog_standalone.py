@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-DogAgent Dog - 独立可执行文件版本
-零外部依赖，可打包为单个可执行文件
-"""
 
 import sys
 import os
@@ -21,7 +17,6 @@ import argparse
 import http.client
 from pathlib import Path
 
-# Windows 终端编码修复
 if platform.system() == 'Windows':
     try:
         subprocess.run('chcp 65001', shell=True, capture_output=True)
@@ -30,11 +25,8 @@ if platform.system() == 'Windows':
     except:
         pass
 
-
-# ==================== 加密模块 ====================
-
 class DogAgentCrypto:
-    """DogAgent 加密类 - 纯标准库实现"""
+    
 
     KEY_SIZE = 32
     NONCE_SIZE = 12
@@ -100,9 +92,8 @@ class DogAgentCrypto:
         plaintext = self.decrypt(nonce, ciphertext, tag)
         return json.loads(plaintext.decode('utf-8'))
 
-
 class KeyExchange:
-    """密钥交换类"""
+    
 
     def __init__(self):
         self.crypto = DogAgentCrypto()
@@ -117,11 +108,8 @@ class KeyExchange:
     def get_crypto(self):
         return self.crypto
 
-
-# ==================== 命令执行模块 ====================
-
 class Command:
-    """命令类"""
+    
 
     def __init__(self, text, level=None):
         self.text = text
@@ -142,9 +130,8 @@ class Command:
             return 4
         return 2
 
-
 class DogCore:
-    """核心执行引擎"""
+    
 
     def __init__(self):
         self.commands = {
@@ -215,11 +202,8 @@ class DogCore:
         except Exception as e:
             return f"执行失败: {str(e)}"
 
-
-# ==================== 通信模块 ====================
-
 class DogConnector:
-    """本地连接器"""
+    
 
     def __init__(self, config):
         self.config = config
@@ -232,7 +216,7 @@ class DogConnector:
         self._server_sock = None
 
     def start_broadcasting(self):
-        """开始广播"""
+        
         def broadcaster():
             try:
                 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -252,7 +236,7 @@ class DogConnector:
         threading.Thread(target=broadcaster, daemon=True).start()
 
     def wait_for_master(self, timeout=30):
-        """等待主人连接"""
+        
         try:
             server_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             server_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -281,7 +265,7 @@ class DogConnector:
             return None
 
     def receive_command(self):
-        """接收命令"""
+        
         if not self.connected or not self._sock:
             return None
         try:
@@ -305,7 +289,7 @@ class DogConnector:
             return None
 
     def send_result(self, result):
-        """发送结果"""
+        
         if not self.connected or not self._sock:
             return False
         try:
@@ -323,7 +307,7 @@ class DogConnector:
             return False
 
     def disconnect(self):
-        """断开连接"""
+        
         self.connected = False
         self.running = False
         if self._sock:
@@ -333,9 +317,8 @@ class DogConnector:
                 pass
             self._sock = None
 
-
 class RemoteConnector:
-    """远程连接器 - 纯标准库实现"""
+    
 
     def __init__(self, config):
         self.config = config
@@ -352,7 +335,7 @@ class RemoteConnector:
         self.polling = False
 
     def connect(self):
-        """连接到中继服务器"""
+        
         try:
             conn = http.client.HTTPConnection(self.relay_host, self.relay_port, timeout=5)
             conn.request("GET", "/ping")
@@ -371,7 +354,7 @@ class RemoteConnector:
             return False
 
     def register(self, role='dog', pairing_code=None):
-        """注册到中继服务器"""
+        
         if not self.connected:
             return False
         data = {'type': 'register', 'role': role, 'pairing_code': pairing_code}
@@ -386,7 +369,7 @@ class RemoteConnector:
         return False
 
     def _send_request(self, path, data):
-        """发送 HTTP 请求"""
+        
         try:
             conn = http.client.HTTPConnection(self.relay_host, self.relay_port, timeout=10)
             headers = {'Content-Type': 'application/json'}
@@ -402,7 +385,7 @@ class RemoteConnector:
             return None
 
     def _poll_messages(self):
-        """轮询消息"""
+        
         while self.polling and self.connected:
             try:
                 response = self._send_request(f'/poll/{self.client_id}', {})
@@ -414,7 +397,7 @@ class RemoteConnector:
                 time.sleep(1)
 
     def _process_message(self, data):
-        """处理消息"""
+        
         if data.get('type') == 'relay':
             from_id = data.get('from_id')
             is_encrypted = data.get('encrypted', False)
@@ -433,7 +416,7 @@ class RemoteConnector:
                 self._handle_command(from_id, message_content)
 
     def _process_key_exchange(self, from_id, message):
-        """处理密钥交换"""
+        
         peer_public_hex = message.get('public_key')
         if peer_public_hex and self.key_exchange:
             peer_public = bytes.fromhex(peer_public_hex)
@@ -444,7 +427,7 @@ class RemoteConnector:
             self.exchange_keys(from_id)
 
     def exchange_keys(self, target_id):
-        """交换公钥"""
+        
         if self.encryption_enabled and self.key_exchange:
             my_public = self.key_exchange.get_public_key()
             self.relay_message(target_id, {'type': 'key_exchange', 'public_key': my_public.hex()})
@@ -452,7 +435,7 @@ class RemoteConnector:
         return False
 
     def relay_message(self, target_id, message):
-        """通过中继发送消息"""
+        
         if not self.connected:
             return False
         if self.crypto and self.peer_public_key:
@@ -464,7 +447,7 @@ class RemoteConnector:
         return response and response.get('type') == 'relay_success'
 
     def _handle_command(self, from_id, message):
-        """处理命令"""
+        
         command_text = message.get('text')
         print(f"👤 收到主人命令: {command_text}")
         core = DogCore()
@@ -473,25 +456,22 @@ class RemoteConnector:
         self.send_result(from_id, result)
 
     def send_result(self, target_id, result):
-        """发送结果"""
+        
         return self.relay_message(target_id, {'type': 'result', 'result': result})
 
     def disconnect(self):
-        """断开连接"""
+        
         self.polling = False
         self.connected = False
         if self.client_id:
             self._send_request(f'/disconnect/{self.client_id}', {})
 
     def stop(self):
-        """停止"""
+        
         self.disconnect()
 
-
-# ==================== 配置管理 ====================
-
 class DogConfig:
-    """配置管理"""
+    
 
     def __init__(self, config_path=None):
         self.config_dir = Path.home() / '.dogagent'
@@ -535,11 +515,8 @@ class DogConfig:
     def dog_id(self):
         return self.config.get('dog_id')
 
-
-# ==================== 寻主模块 ====================
-
 class FindMaster:
-    """寻主模块"""
+    
 
     def __init__(self, connector):
         self.connector = connector
@@ -547,13 +524,13 @@ class FindMaster:
         self.max_attempts = 60
 
     def start_finding(self):
-        """开始寻主"""
+        
         self.finding = True
         print("\033[93m🐕 进入寻主模式...\033[0m")
         threading.Thread(target=self._find_loop, daemon=True).start()
 
     def _find_loop(self):
-        """寻主循环"""
+        
         attempt = 0
         while self.finding and attempt < self.max_attempts:
             attempt += 1
@@ -565,11 +542,8 @@ class FindMaster:
     def stop(self):
         self.finding = False
 
-
-# ==================== 主程序 ====================
-
 class DogAgent:
-    """狗狗端主程序"""
+    
 
     def __init__(self, config_path=None):
         self.config = DogConfig(config_path)
@@ -580,18 +554,12 @@ class DogAgent:
         self.running = False
 
     def start(self):
-        """启动程序"""
+        
         self.running = True
         signal.signal(signal.SIGINT, self._signal_handler)
 
-        print("""
-╔═══════════════════════════════════════════════════════════════╗
-║                    🐕 DogAgent 狗狗端                        ║
-║                    忠诚伙伴，永不分离                         ║
-╚═══════════════════════════════════════════════════════════════╝
-""")
+        print()
 
-        # 选择连接模式
         mode = self.config.get('mode', 'auto')
 
         if mode == 'lan' or mode == 'auto':
@@ -611,18 +579,16 @@ class DogAgent:
                     self._run_remote()
                     return
 
-        # 进入寻主模式
         print("🐕 未找到主人，进入寻主模式...")
         self.finder.start_finding()
 
-        # 持续尝试连接
         while self.running:
             time.sleep(1)
             if self.connector.connected or self.remote_connector.connected:
                 break
 
     def _run_local(self):
-        """本地模式运行"""
+        
         while self.running and self.connector.connected:
             cmd_data = self.connector.receive_command()
             if cmd_data:
@@ -635,12 +601,12 @@ class DogAgent:
             time.sleep(0.1)
 
     def _run_remote(self):
-        """远程模式运行"""
+        
         while self.running and self.remote_connector.connected:
             time.sleep(1)
 
     def stop(self):
-        """停止程序"""
+        
         self.running = False
         self.connector.disconnect()
         self.remote_connector.disconnect()
@@ -649,7 +615,6 @@ class DogAgent:
     def _signal_handler(self, signum, frame):
         self.stop()
         sys.exit(0)
-
 
 def main():
     parser = argparse.ArgumentParser(description='DogAgent Dog - 忠诚伙伴狗狗端')
@@ -672,7 +637,6 @@ def main():
         dog.config.set('bound', False)
 
     dog.start()
-
 
 if __name__ == '__main__':
     main()

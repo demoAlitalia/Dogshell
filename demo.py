@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-"""
-DogAgent Demo - 展示主人端和狗狗端的实际交互
-"""
 
 import sys
 import os
@@ -13,7 +10,6 @@ import json
 import threading
 from pathlib import Path
 
-# Windows 终端编码修复
 if platform.system() == 'Windows':
     import subprocess
     subprocess.run('chcp 65001', shell=True, capture_output=True)
@@ -28,36 +24,22 @@ from master.config import MasterConfig
 from dog.dog import DogAgentDog
 from dog.core import DogCore
 
-
 def print_banner():
-    """Print demo banner"""
-    print("""
-╔═══════════════════════════════════════════════════════════════╗
-║           🐕 DogAgent 演示 - 主人端与狗狗端交互 🐕            ║
-╚═══════════════════════════════════════════════════════════════╝
-""")
-
+    
+    print()
 
 def demo_binding():
-    """演示认主仪式"""
+    
     print("=" * 60)
     print("【认主仪式演示】")
     print("=" * 60)
     
-    # 主人端生成配对码
+
     config = MasterConfig('demo_master.json')
     connector = MasterConnector(config)
     pairing_code = connector.start_binding()
     
-    print(f"""
-┌─────────────────────────────────────────────────────┐
-│  主人端已启动，等待狗狗连接...                        │
-│                                                     │
-│  配对码: \033[1;96m{pairing_code}\033[0m                              │
-│                                                     │
-│  请在狗狗端输入此配对码完成绑定                       │
-└─────────────────────────────────────────────────────┘
-""")
+    print(f)
     
     time.sleep(2)
     print("🐕 狗狗端发现主人广播，正在连接...")
@@ -66,16 +48,7 @@ def demo_binding():
     time.sleep(1)
     print("🐕 配对码验证成功！")
     time.sleep(1)
-    print("""
-\033[92m╔═══════════════════════════════════════════════════════════════╗
-║  🎉 认主成功！狗狗已经成为你忠诚的伙伴！                      ║
-║                                                             ║
-║  狗狗信息:                                                   ║
-║  - ID: dog-uuid-1234                                        ║
-║  - 平台: Windows                                            ║
-║  - 状态: 忠诚守候中                                          ║
-╚═══════════════════════════════════════════════════════════════╝\033[0m
-""")
+    print()
     
     connector.disconnect()
     if os.path.exists('demo_master.json'):
@@ -83,9 +56,8 @@ def demo_binding():
     
     time.sleep(2)
 
-
 def demo_commands():
-    """演示指令交互"""
+    
     print("=" * 60)
     print("【指令交互演示】")
     print("=" * 60)
@@ -94,23 +66,23 @@ def demo_commands():
     core = DogCore(dog)
     builder = CommandBuilder()
     
-    # 演示各种指令
+
     demo_cmds = [
-        # Level 1: 简单指令
+
         ("主人: 坐下", "坐下"),
         ("主人: 叫一声", "叫一声"),
         ("主人: 握手", "握手"),
         ("主人: 转圈", "转圈"),
         
-        # Level 2: 工具指令
+
         ("主人: 运行 echo Hello DogAgent", "运行 echo Hello DogAgent"),
         ("主人: 运行 echo 今天天气真好", "运行 echo 今天天气真好"),
         
-        # Level 3: 复合指令
+
         ("主人: 整理桌面", "整理桌面"),
         ("主人: 搜索文件", "搜索文件"),
         
-        # Level 4: 巡逻模式
+
         ("主人: 进入巡逻模式", "巡逻"),
         ("主人: 退出巡逻模式", "巡逻"),
     ]
@@ -131,14 +103,13 @@ def demo_commands():
     if os.path.exists('demo_dog.json'):
         os.remove('demo_dog.json')
 
-
 def demo_communication():
-    """演示网络通信"""
+    
     print("=" * 60)
     print("【网络通信演示】")
     print("=" * 60)
     
-    # 创建狗狗服务
+
     dog = DogAgentDog('demo_comm_dog.json')
     core = DogCore(dog)
     
@@ -186,25 +157,20 @@ def demo_communication():
         except Exception as e:
             pass
     
-    # 启动狗狗服务
+
     dog_thread = threading.Thread(target=dog_server, daemon=True)
     dog_thread.start()
     time.sleep(0.5)
     
-    print(f"""
-┌─────────────────────────────────────────────────────┐
-│  狗狗端已在端口 {port} 启动 TCP 服务              │
-│  等待主人端连接...                                   │
-└─────────────────────────────────────────────────────┘
-""")
+    print(f)
     
-    # 主人端连接
+
     try:
         master = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         master.connect(('127.0.0.1', port))
         print("  ✅ 主人端已连接到狗狗端\n")
         
-        # 发送指令
+
         commands = [
             ('坐下', 1),
             ('叫一声', 1),
@@ -253,35 +219,22 @@ def demo_communication():
     if os.path.exists('demo_comm_dog.json'):
         os.remove('demo_comm_dog.json')
 
-
 def main():
     print_banner()
     
-    # 演示认主仪式
+
     demo_binding()
     
-    # 演示指令交互
+
     demo_commands()
     
-    # 演示网络通信
+
     demo_communication()
     
     print("=" * 60)
     print("演示完成！")
     print("=" * 60)
-    print("""
-使用方法:
-  1. 启动狗狗端: python dog/dog.py
-  2. 启动主人端: python master/master.py
-  3. 在主人端输入指令控制狗狗
-
-支持的指令:
-  L1: 坐下、叫一声、趴下、握手、转圈、站起
-  L2: 查看 <文件>、运行 <命令>
-  L3: 整理、分析、创建、搜索
-  L4: 巡逻、监控、守护
-""")
-
+    print()
 
 if __name__ == '__main__':
     main()

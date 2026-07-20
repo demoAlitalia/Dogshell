@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-"""
-DogAgent 共享模块
-"""
 
 from .protocol import *
 from .crypto import DogAgentCrypto, KeyExchange

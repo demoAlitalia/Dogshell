@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-测试远程加密通信功能
-模拟主人端和狗狗端在不同网络下的加密通信
-"""
 
 import sys
 import os
@@ -16,7 +12,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-# Windows 终端编码修复
 if platform.system() == 'Windows':
     import subprocess
     subprocess.run('chcp 65001', shell=True, capture_output=True)
@@ -32,9 +27,8 @@ except ImportError:
 from master.crypto import KeyExchange as MasterKeyExchange
 from dog.crypto import KeyExchange as DogKeyExchange
 
-
 class MockRelayServer:
-    """模拟中继服务器"""
+    
 
     def __init__(self, host='localhost', port=8766):
         self.host = host
@@ -42,7 +36,7 @@ class MockRelayServer:
         self.clients = {}
 
     async def handle_client(self, websocket):
-        """处理客户端连接"""
+        
         client_id = None
         try:
             async for message in websocket:
@@ -53,7 +47,6 @@ class MockRelayServer:
                     if response.get('type') == 'register_success':
                         client_id = response.get('client_id')
 
-                    # 只对非relay消息发送响应
                     if response.get('type') != 'relay_success':
                         await websocket.send(json.dumps(response))
 
@@ -70,7 +63,7 @@ class MockRelayServer:
                 del self.clients[client_id]
 
     async def process_message(self, websocket, data, client_id):
-        """处理消息"""
+        
         msg_type = data.get('type')
 
         if msg_type == 'register':
@@ -109,21 +102,19 @@ class MockRelayServer:
         return {'type': 'error', 'message': 'Unknown message type'}
 
     async def start(self):
-        """启动服务器"""
+        
         async with websockets.serve(self.handle_client, self.host, self.port):
             print(f"  📡 模拟中继服务器已启动: ws://{self.host}:{self.port}")
             await asyncio.Future()
 
-
 @pytest.mark.asyncio
 async def test_remote_encrypted_communication():
-    """测试远程加密通信"""
+    
     print("=" * 60)
     print("🐕 DogAgent 远程加密通信测试")
     print("=" * 60)
     print()
 
-    # 启动模拟中继服务器
     print("【步骤1: 启动中继服务器】")
     print()
 
@@ -131,7 +122,6 @@ async def test_remote_encrypted_communication():
     server_task = asyncio.create_task(server.start())
     await asyncio.sleep(1)
 
-    # 创建密钥交换实例
     print("【步骤2: 初始化加密模块】")
     print()
 
@@ -142,14 +132,12 @@ async def test_remote_encrypted_communication():
     print(f"  🐕 狗狗端加密模块已初始化")
     print()
 
-    # 主人端连接
     print("【步骤3: 主人端连接】")
     print()
 
     master_ws = await websockets.connect('ws://localhost:8766')
     master_id = None
 
-    # 主人端注册
     await master_ws.send(json.dumps({
         'type': 'register',
         'role': 'master',
@@ -162,14 +150,12 @@ async def test_remote_encrypted_communication():
     print(f"  👤 主人端注册成功: ID={master_id}")
     print()
 
-    # 狗狗端连接
     print("【步骤4: 狗狗端连接】")
     print()
 
     dog_ws = await websockets.connect('ws://localhost:8766')
     dog_id = None
 
-    # 狗狗端注册
     await dog_ws.send(json.dumps({
         'type': 'register',
         'role': 'dog',
@@ -182,11 +168,9 @@ async def test_remote_encrypted_communication():
     print(f"  🐕 狗狗端注册成功: ID={dog_id}")
     print()
 
-    # 密钥交换
     print("【步骤5: 密钥交换】")
     print()
 
-    # 主人端发送公钥
     master_public = master_key.get_public_key()
     await master_ws.send(json.dumps({
         'type': 'relay',
@@ -199,7 +183,6 @@ async def test_remote_encrypted_communication():
     }))
     print(f"  👤 主人端发送公钥: {master_public.hex()[:16]}...")
 
-    # 狗狗端接收并处理
     try:
         response = await asyncio.wait_for(dog_ws.recv(), timeout=5.0)
         data = json.loads(response)
@@ -212,7 +195,6 @@ async def test_remote_encrypted_communication():
     except asyncio.TimeoutError:
         print(f"  ⚠ 狗狗端接收公钥超时")
 
-    # 狗狗端发送公钥
     dog_public = dog_key.get_public_key()
     await dog_ws.send(json.dumps({
         'type': 'relay',
@@ -225,7 +207,6 @@ async def test_remote_encrypted_communication():
     }))
     print(f"  🐕 狗狗端发送公钥: {dog_public.hex()[:16]}...")
 
-    # 主人端接收狗狗公钥
     try:
         response = await asyncio.wait_for(master_ws.recv(), timeout=5.0)
         data = json.loads(response)
@@ -238,14 +219,12 @@ async def test_remote_encrypted_communication():
     except asyncio.TimeoutError:
         print(f"  ⚠ 主人端接收公钥超时")
 
-    # 验证共享密钥
     assert master_key.get_crypto().shared_key == dog_key.get_crypto().shared_key
     print()
     print(f"  🔑 共享密钥: {master_key.get_crypto().shared_key.hex()[:16]}...")
     print(f"  ✓ 双方共享密钥一致")
     print()
 
-    # 测试加密通信
     print("【步骤6: 测试加密通信】")
     print()
 
@@ -258,7 +237,7 @@ async def test_remote_encrypted_communication():
     results = []
 
     async def receive_dog_messages():
-        """接收狗狗端消息"""
+        
         async for message in dog_ws:
             try:
                 data = json.loads(message)
@@ -266,7 +245,6 @@ async def test_remote_encrypted_communication():
                     is_encrypted = data.get('encrypted', False)
                     raw_data = data.get('data', '')
 
-                    # 解密消息
                     if is_encrypted:
                         try:
                             encrypted_bytes = bytes.fromhex(raw_data)
@@ -283,7 +261,6 @@ async def test_remote_encrypted_communication():
 
                         print(f"  🐕 收到加密命令: {cmd_text}")
 
-                        # 加密结果并发送
                         result_msg = {'type': 'result', 'result': result}
                         encrypted_result = dog_key.get_crypto().encrypt_message(result_msg)
 
@@ -299,14 +276,11 @@ async def test_remote_encrypted_communication():
             except json.JSONDecodeError:
                 pass
 
-    # 启动狗狗端消息接收
     dog_receiver = asyncio.create_task(receive_dog_messages())
 
-    # 主人端发送加密命令
     for cmd_text, expected_result in test_commands:
         print(f"  👤 主人发送加密命令: {cmd_text}")
 
-        # 加密命令
         command_msg = {
             'type': 'command',
             'text': cmd_text,
@@ -321,10 +295,8 @@ async def test_remote_encrypted_communication():
             'data': encrypted_command.hex()
         }))
 
-        # 等待结果
         await asyncio.sleep(0.5)
 
-        # 主人端接收加密结果
         try:
             response = await asyncio.wait_for(master_ws.recv(), timeout=2.0)
             data = json.loads(response)
@@ -332,7 +304,6 @@ async def test_remote_encrypted_communication():
                 is_encrypted = data.get('encrypted', False)
                 raw_data = data.get('data', '')
 
-                # 解密结果
                 if is_encrypted:
                     try:
                         encrypted_bytes = bytes.fromhex(raw_data)
@@ -350,11 +321,9 @@ async def test_remote_encrypted_communication():
             print(f"  ⚠ 等待回复超时")
             print()
 
-    # 清理
     dog_receiver.cancel()
     server_task.cancel()
 
-    # 显示结果
     print("=" * 60)
     print("【测试结果】")
     print("=" * 60)
@@ -375,17 +344,14 @@ async def test_remote_encrypted_communication():
     print("  ✓ 跨网络加密通信正常")
     print("=" * 60)
 
-    # 关闭连接
     await master_ws.close()
     await dog_ws.close()
-
 
 def main():
     try:
         asyncio.run(test_remote_encrypted_communication())
     except KeyboardInterrupt:
         print("\n测试已停止")
-
 
 if __name__ == '__main__':
     main()

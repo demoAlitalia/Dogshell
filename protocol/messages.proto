@@ -1,25 +1,22 @@
-// DogAgent Protocol Buffers Definition
-// Note: This is for reference only. The actual implementation uses custom binary protocol.
+
 
 syntax = "proto3";
 
 package dogagent;
 
-// Message types (must match C protocol.h values)
 enum MessageType {
-    HEARTBEAT       = 0x01;  // 1
-    BIND_REQUEST    = 0x10;  // 16
-    BIND_ACCEPT     = 0x11;  // 17
-    BIND_REJECT     = 0x12;  // 18
-    COMMAND         = 0x20;  // 32
-    COMMAND_RESULT  = 0x21;  // 33
-    STATUS_REQUEST  = 0x30;  // 48
-    STATUS_RESPONSE = 0x31;  // 49
-    WOOF_BROADCAST  = 0x40;  // 64
-    WOOF_REPLY      = 0x41;  // 65
+    HEARTBEAT       = 0x01;  
+    BIND_REQUEST    = 0x10;  
+    BIND_ACCEPT     = 0x11;  
+    BIND_REJECT     = 0x12;  
+    COMMAND         = 0x20;  
+    COMMAND_RESULT  = 0x21;  
+    STATUS_REQUEST  = 0x30;  
+    STATUS_RESPONSE = 0x31;  
+    WOOF_BROADCAST  = 0x40;  
+    WOOF_REPLY      = 0x41;  
 }
 
-// Dog status
 enum DogStatus {
     IDLE        = 0;
     EXECUTING   = 1;
@@ -28,52 +25,45 @@ enum DogStatus {
     ERROR       = 4;
 }
 
-// Command level
 enum CommandLevel {
-    SIMPLE   = 1;  // Direct response
-    TOOL     = 2;  // Tool execution
-    COMPLEX  = 3;  // AI-powered decomposition
-    PATROL   = 4;  // Continuous monitoring
+    SIMPLE   = 1;  
+    TOOL     = 2;  
+    COMPLEX  = 3;  
+    PATROL   = 4;  
 }
 
-// Header message
 message Header {
-    uint32 magic = 1;       // 0x574F4F46 "WOOF"
+    uint32 magic = 1;       
     uint32 msg_id = 2;
     uint32 payload_len = 3;
     MessageType msg_type = 4;
     uint32 flags = 5;
 }
 
-// Heartbeat message
 message Heartbeat {
     uint64 timestamp = 1;
     DogStatus status = 2;
 }
 
-// Bind request
 message BindRequest {
     string master_id = 1;
     bytes master_pubkey = 2;
     string pairing_code = 3;
 }
 
-// Bind response
 message BindResponse {
     bool accepted = 1;
     string dog_id = 2;
     bytes dog_pubkey = 3;
 }
 
-// Command message
 message Command {
     string id = 1;
     string text = 2;
     CommandLevel level = 3;
-    bytes payload = 4;  // Additional data
+    bytes payload = 4;  
 }
 
-// Command result
 message CommandResult {
     string command_id = 1;
     bool success = 2;
@@ -81,12 +71,10 @@ message CommandResult {
     string error = 4;
 }
 
-// Status request
 message StatusRequest {
-    // Empty
+    
 }
 
-// Status response
 message StatusResponse {
     string dog_id = 1;
     DogStatus status = 2;
@@ -95,10 +83,9 @@ message StatusResponse {
     uint64 uptime = 5;
 }
 
-// Broadcast message
 message Broadcast {
-    bytes id = 1;        // 16 bytes UUID
-    uint32 role = 2;     // 1=master, 2=dog
+    bytes id = 1;        
+    uint32 role = 2;     
     uint32 tcp_port = 3;
     string ip_addr = 4;
 }

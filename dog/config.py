@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""DogAgent Dog - Configuration"""
 
 import os
 import json
@@ -7,9 +6,8 @@ import uuid
 import time
 from pathlib import Path
 
-
 class DogConfig:
-    """Dog configuration manager"""
+    
 
     DEFAULT_CONFIG = {
         'mode': 'auto',
@@ -32,16 +30,14 @@ class DogConfig:
 
         self.config = self._load_config()
 
-        # Generate or load dog ID
         if not self.config.get('dog_id'):
             self.config['dog_id'] = str(uuid.uuid4())
             self.save()
 
-        # Record start time
         self.config['start_time'] = time.time()
 
     def _load_config(self):
-        """Load config from file"""
+        
         config = self.DEFAULT_CONFIG.copy()
 
         if os.path.exists(self.config_path):
@@ -55,22 +51,22 @@ class DogConfig:
         return config
 
     def save(self):
-        """Save config to file"""
+        
         with open(self.config_path, 'w') as f:
             json.dump(self.config, f, indent=2)
 
     def has_binding(self):
-        """Check if binding exists"""
+        
         return os.path.exists(self.binding_path)
 
     def save_binding(self, binding_info):
-        """Save binding info"""
+        
         binding_file = self.config_dir / 'dog_binding.json'
         with open(binding_file, 'w') as f:
             json.dump(binding_info, f, indent=2)
 
     def clear_binding(self):
-        """Clear binding"""
+        
         binding_file = self.config_dir / 'dog_binding.json'
         if os.path.exists(binding_file):
             os.remove(binding_file)
@@ -78,21 +74,21 @@ class DogConfig:
             os.remove(self.binding_path)
 
     def set_mode(self, mode):
-        """Set connection mode"""
+        
         self.config['mode'] = mode
         self.save()
 
     def set_relay_url(self, url):
-        """Set relay URL"""
+        
         self.config['relay_url'] = url
         self.save()
 
     def get(self, key, default=None):
-        """Get config value"""
+        
         return self.config.get(key, default)
 
     def set(self, key, value):
-        """Set config value"""
+        
         self.config[key] = value
         self.save()
 

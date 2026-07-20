@@ -50,7 +50,7 @@ static void conn_remove(TcpConn *c)
 {
     for (int i = 0; i < conn_count; i++) {
         if (conn_pool[i] == c) {
-            /* Shift remaining */
+            
             for (int j = i; j < conn_count - 1; j++) {
                 conn_pool[j] = conn_pool[j + 1];
             }
@@ -90,7 +90,7 @@ TcpConn* tcp_server_start(uint16_t port, TcpMsgCallback cb, void *user_data)
         return NULL;
     }
 
-    /* Store server address info */
+    
     c->remote_addr = addr;
     return c;
 }
@@ -105,7 +105,7 @@ TcpConn* tcp_connect(const char *host, uint16_t port, TcpMsgCallback cb, void *u
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
 
-    /* Use inet_addr for compatibility with older MinGW */
+    
     addr.sin_addr.s_addr = inet_addr(host);
     if (addr.sin_addr.s_addr == INADDR_NONE) {
         CLOSESOCKET(fd);
@@ -167,7 +167,7 @@ int tcp_send_msg(TcpConn *conn, uint8_t msg_type, const uint8_t *payload, uint32
 const char* tcp_remote_addr(TcpConn *conn)
 {
     if (!conn) return NULL;
-    /* Use inet_ntoa for compatibility with older MinGW */
+    
     return inet_ntoa(conn->remote_addr.sin_addr);
 }
 
@@ -185,7 +185,6 @@ void tcp_close(TcpConn *conn)
     free(conn);
 }
 
-/* Accept a new connection on a server socket */
 static TcpConn* tcp_accept(TcpConn *server)
 {
     if (!server || !server->alive) return NULL;
@@ -206,7 +205,6 @@ static TcpConn* tcp_accept(TcpConn *server)
     return c;
 }
 
-/* Read one message from a connection */
 static int tcp_read_message(TcpConn *conn, Message *msg)
 {
     if (!conn || !conn->alive) return -1;
@@ -241,22 +239,22 @@ static int tcp_read_message(TcpConn *conn, Message *msg)
 
 void tcp_run_loop(void)
 {
-    /* Simple blocking accept + read loop */
+    
     for (int i = 0; i < conn_count; i++) {
         TcpConn *c = conn_pool[i];
         if (!c || !c->alive) continue;
 
-        /* Check for readable data using select */
+        
         fd_set readfds;
-        struct timeval tv = {0, 0};  /* Non-blocking */
+        struct timeval tv = {0, 0};  
 
         FD_ZERO(&readfds);
         FD_SET(c->fd, &readfds);
 
         if (select(c->fd + 1, &readfds, NULL, NULL, &tv) > 0) {
             if (FD_ISSET(c->fd, &readfds)) {
-                /* Check if this is a server socket */
-                /* Simplified: try to accept or read */
+                
+                
                 Message msg;
                 if (tcp_read_message(c, &msg) == 0) {
                     if (c->callback) {

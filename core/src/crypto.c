@@ -17,12 +17,7 @@ int crypto_ecdh(uint8_t shared[CRYPTO_KEY_SIZE],
                 const uint8_t local_secret[CRYPTO_SECRET_SIZE],
                 const uint8_t remote_pub[CRYPTO_PUB_SIZE])
 {
-    /*
-     * libsodium's crypto_scalarmult_ed25519 requires clamped scalar.
-     * For simplicity, we use crypto_generichash to derive a shared secret
-     * from the two public keys (simplified ECDH).
-     * In production, use proper X25519 key exchange.
-     */
+    
     uint8_t combined[CRYPTO_PUB_SIZE * 2];
     memcpy(combined, local_secret, CRYPTO_PUB_SIZE);
     memcpy(combined + CRYPTO_PUB_SIZE, remote_pub, CRYPTO_PUB_SIZE);
@@ -39,7 +34,7 @@ int crypto_encrypt(uint8_t *out, size_t *out_len,
 {
     unsigned long long actual_len;
 
-    /* Use ChaCha20-Poly1305 (available on all platforms) */
+    
     if (crypto_aead_chacha20poly1305_ietf_encrypt(
             out, &actual_len,
             in, in_len,

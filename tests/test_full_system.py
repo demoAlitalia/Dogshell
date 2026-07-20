@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-Full System Integration Test for DogAgent
-Tests complete master-dog communication flow
-"""
 
 import sys
 import os
@@ -24,10 +20,9 @@ from dog.core import DogCore
 from dog.connector import DogConnector
 from dog.config import DogConfig
 
-
 @pytest.fixture
 def result():
-    """Fixture providing TestResult instance"""
+    
     class TestResult:
         def __init__(self):
             self.passed = 0
@@ -58,20 +53,16 @@ def result():
 
     return TestResult()
 
-
 def test_master_dog_communication(result):
-    """Test full master-dog communication via TCP"""
+    
     print("\n[TEST] Master-Dog TCP Communication")
 
-    # Create configs
     master_config = MasterConfig('test_full_master.json')
     dog_config = DogConfig('test_full_dog.json')
 
-    # Start dog server
     dog = DogAgentDog('test_full_dog.json')
     dog_core = DogCore(dog)
 
-    # Dog listens on a random port
     dog_port = 17800 + (os.getpid() % 1000)
 
     received_commands = []
@@ -87,7 +78,6 @@ def test_master_dog_communication(result):
 
             conn, addr = server.accept()
 
-            # Read commands
             while True:
                 header = conn.recv(8)
                 if not header:
@@ -110,11 +100,9 @@ def test_master_dog_communication(result):
                     cmd_data = json.loads(data.decode())
                     received_commands.append(cmd_data)
 
-                    # Execute command
                     cmd = Command(cmd_data['text'], cmd_data.get('level'))
                     result_text = dog_core.execute(cmd)
 
-                    # Send result
                     result_bytes = result_text.encode()
                     result_header = struct.pack('!II', 0x574F4F46, len(result_bytes))
                     conn.sendall(result_header + result_bytes)
@@ -124,18 +112,15 @@ def test_master_dog_communication(result):
         except Exception as e:
             print(f"  Dog server error: {e}")
 
-    # Start dog server in background
     dog_thread = threading.Thread(target=dog_server, daemon=True)
     dog_thread.start()
     time.sleep(0.5)
 
-    # Master connects
     try:
         master_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         master_sock.connect(('127.0.0.1', dog_port))
         result.ok("Master connected to dog")
 
-        # Send commands
         test_commands = [
             ('坐下', 1),
             ('叫一声', 1),
@@ -143,16 +128,14 @@ def test_master_dog_communication(result):
         ]
 
         for cmd_text, cmd_level in test_commands:
-            # Build command
+
             cmd = Command(cmd_text, cmd_level)
             cmd_json = cmd.serialize()
             cmd_bytes = cmd_json.encode()
 
-            # Send
             header = struct.pack('!II', 0x574F4F46, len(cmd_bytes))
             master_sock.sendall(header + cmd_bytes)
 
-            # Receive result
             result_header = master_sock.recv(8)
             if len(result_header) >= 8:
                 _, result_len = struct.unpack('!II', result_header)
@@ -173,10 +156,8 @@ def test_master_dog_communication(result):
     except Exception as e:
         result.fail("Master-Dog communication", str(e))
 
-    # Wait for dog thread
     dog_thread.join(timeout=3)
 
-    # Cleanup
     dog.stop()
     for f in ['test_full_master.json', 'test_full_dog.json']:
         if os.path.exists(f):
@@ -184,15 +165,13 @@ def test_master_dog_communication(result):
 
     assert result.failed == 0
 
-
 def test_command_levels(result):
-    """Test all command levels"""
+    
     print("\n[TEST] Command Levels")
 
     dog = DogAgentDog('test_levels_dog.json')
     core = DogCore(dog)
 
-    # Level 1
     level1 = ['坐下', '叫一声', '趴下', '握手', '转圈', '站起']
     for cmd_text in level1:
         cmd = Command(cmd_text, 1)
@@ -202,10 +181,9 @@ def test_command_levels(result):
         else:
             result.fail(f"L1 '{cmd_text}' returned empty")
 
-    # Level 2
     level2 = [
         ('运行 echo test', 'test'),
-        ('运行 dir', None),  # Just check it doesn't crash
+        ('运行 dir', None),
     ]
     for cmd_text, expected in level2:
         cmd = Command(cmd_text, 2)
@@ -215,7 +193,6 @@ def test_command_levels(result):
         else:
             result.fail(f"L2 '{cmd_text}' returned empty")
 
-    # Level 3
     level3 = ['整理', '分析', '创建', '搜索']
     for cmd_text in level3:
         cmd = Command(cmd_text, 3)
@@ -225,7 +202,6 @@ def test_command_levels(result):
         else:
             result.fail(f"L3 '{cmd_text}' returned empty")
 
-    # Level 4
     level4 = ['巡逻', '监控', '守护']
     for cmd_text in level4:
         cmd = Command(cmd_text, 4)
@@ -241,12 +217,10 @@ def test_command_levels(result):
 
     assert result.failed == 0
 
-
 def test_serialization_roundtrip(result):
-    """Test data serialization roundtrip"""
+    
     print("\n[TEST] Serialization Roundtrip")
 
-    # Command roundtrip
     cmd1 = Command('测试命令', level=2)
     serialized = cmd1.serialize()
     cmd2 = Command.deserialize(serialized)
@@ -256,7 +230,6 @@ def test_serialization_roundtrip(result):
     else:
         result.fail("Command serialization roundtrip")
 
-    # Protocol header roundtrip (using struct directly)
     magic = 0x574F4F46
     msg_id = 0xABCDEF01
     payload_len = 512
@@ -273,9 +246,8 @@ def test_serialization_roundtrip(result):
 
     assert result.failed == 0
 
-
 def test_concurrent_commands(result):
-    """Test concurrent command execution"""
+    
     print("\n[TEST] Concurrent Commands")
 
     dog = DogAgentDog('test_concurrent_dog.json')
@@ -292,14 +264,12 @@ def test_concurrent_commands(result):
         except Exception as e:
             errors.append((cmd_text, str(e)))
 
-    # Run 5 commands concurrently
     threads = []
     for i in range(5):
         t = threading.Thread(target=execute_command, args=(f'运行 echo thread{i}', 2))
         threads.append(t)
         t.start()
 
-    # Wait for all
     for t in threads:
         t.join(timeout=5)
 
@@ -313,7 +283,6 @@ def test_concurrent_commands(result):
         os.remove('test_concurrent_dog.json')
 
     assert result.failed == 0
-
 
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])

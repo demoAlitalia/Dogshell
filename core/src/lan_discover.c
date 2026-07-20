@@ -33,15 +33,15 @@ int lan_discover_start_listen(uint16_t port)
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) return -1;
 
-    /* Allow address reuse */
+    
     int reuse = 1;
     setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, (const char*)&reuse, sizeof(reuse));
 
-    /* Enable broadcast */
+    
     int broadcast = 1;
     setsockopt(fd, SOL_SOCKET, SO_BROADCAST, (const char*)&broadcast, sizeof(broadcast));
 
-    /* Bind to INADDR_ANY to receive broadcasts */
+    
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
@@ -86,7 +86,7 @@ int lan_discover_recv_broadcast(int fd, BroadcastMsg *msg)
                          (struct sockaddr*)&from, &from_len);
     if (recvd != (int)sizeof(*msg)) return -1;
 
-    /* Store sender IP */
+    
     msg->ip_addr = from.sin_addr.s_addr;
     return 0;
 }

@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-DogAgent 加密通信演示
-展示主人端和狗狗端的加密对话
-"""
 
 import sys
 import os
@@ -16,7 +12,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-# Windows 终端编码修复
 if platform.system() == 'Windows':
     import subprocess
     subprocess.run('chcp 65001', shell=True, capture_output=True)
@@ -27,20 +22,13 @@ from master.crypto import KeyExchange as MasterKeyExchange
 from dog.crypto import KeyExchange as DogKeyExchange
 from master.commands import CommandBuilder
 
-
 def find_free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(('', 0))
         return s.getsockname()[1]
 
-
 def print_banner():
-    print("""
-╔═══════════════════════════════════════════════════════════════╗
-║           🐕 DogAgent 加密通信演示 🔒                        ║
-╚═══════════════════════════════════════════════════════════════╝
-""")
-
+    print()
 
 def main():
     print_banner()
@@ -48,7 +36,6 @@ def main():
     port = find_free_port()
     builder = CommandBuilder()
 
-    # 创建密钥交换实例
     print("=" * 60)
     print("【步骤1: 密钥交换】")
     print("=" * 60)
@@ -64,7 +51,6 @@ def main():
     print(f"     公钥: {dog_key.get_public_key().hex()[:16]}...")
     print()
 
-    # 交换公钥
     master_key.process_peer_key(dog_key.get_public_key())
     dog_key.process_peer_key(master_key.get_public_key())
 
@@ -73,12 +59,10 @@ def main():
     print(f"  🔑 共享密钥: {master_key.get_crypto().shared_key.hex()[:16]}...")
     print()
 
-    # 验证共享密钥相同
     assert master_key.get_crypto().shared_key == dog_key.get_crypto().shared_key
     print(f"  ✓ 双方共享密钥一致")
     print()
 
-    # 启动狗狗服务
     print("=" * 60)
     print("【步骤2: 建立加密通道】")
     print("=" * 60)
@@ -99,7 +83,7 @@ def main():
             print()
 
             while True:
-                # 读取加密消息
+
                 header = conn.recv(8)
                 if not header or len(header) < 8:
                     break
@@ -118,11 +102,9 @@ def main():
                 if not data:
                     break
 
-                # 解密命令
                 message = dog_key.get_crypto().decrypt_message(data)
                 cmd_text = message.get('text', '')
 
-                # 执行命令
                 result_map = {
                     '坐下': '🐕 坐下了！汪！',
                     '叫一声': '🐕 汪汪汪！',
@@ -135,7 +117,6 @@ def main():
                 result = result_map.get(cmd_text, f'🐕 执行: {cmd_text}')
                 results.append((cmd_text, result))
 
-                # 加密结果
                 result_msg = {'result': result}
                 encrypted = dog_key.get_crypto().encrypt_message(result_msg)
                 result_header = struct.pack('!II', 0x574F4F46, len(encrypted))
@@ -146,25 +127,21 @@ def main():
         except Exception as e:
             print(f"  狗狗服务错误: {e}")
 
-    # 启动狗狗服务线程
     dog_thread = threading.Thread(target=dog_server, daemon=True)
     dog_thread.start()
     time.sleep(0.5)
 
-    # 主人端连接
     try:
         master = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         master.connect(('127.0.0.1', port))
         print(f"  ✅ 主人端已连接到狗狗端")
         print()
 
-        # 发送加密命令
         print("=" * 60)
         print("【步骤3: 加密通信演示】")
         print("=" * 60)
         print()
 
-        # 测试命令
         test_commands = [
             ("坐下", "日常指令"),
             ("叫一声", "打招呼"),
@@ -173,10 +150,9 @@ def main():
         ]
 
         for cmd_text, description in test_commands:
-            # 构建命令
+
             message = {'text': cmd_text, 'level': 1}
 
-            # 加密命令
             encrypted = master_key.get_crypto().encrypt_message(message)
 
             print(f"  👤 主人发送: {cmd_text} ({description})")
@@ -184,11 +160,9 @@ def main():
             print(f"     加密后: {encrypted.hex()[:32]}...")
             print(f"     加密长度: {len(encrypted)} 字节")
 
-            # 发送加密消息
             header = struct.pack('!II', 0x574F4F46, len(encrypted))
             master.sendall(header + encrypted)
 
-            # 接收加密结果
             result_header = master.recv(8)
             if len(result_header) >= 8:
                 _, result_len = struct.unpack('!II', result_header)
@@ -199,7 +173,6 @@ def main():
                         break
                     result_data += chunk
 
-                # 解密结果
                 decrypted = master_key.get_crypto().decrypt_message(result_data)
                 result_text = decrypted.get('result', '')
 
@@ -216,10 +189,8 @@ def main():
         import traceback
         traceback.print_exc()
 
-    # 等待狗狗线程结束
     dog_thread.join(timeout=3)
 
-    # 显示统计
     print("=" * 60)
     print("【测试结果】")
     print("=" * 60)
@@ -239,7 +210,6 @@ def main():
     print("  ✓ 消息加密正确")
     print("  ✓ 篡改检测有效")
     print("=" * 60)
-
 
 if __name__ == '__main__':
     main()

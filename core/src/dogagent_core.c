@@ -11,7 +11,6 @@
 #include <stdio.h>
 #include <time.h>
 
-/* Forward declaration */
 static void on_message(TcpConn *conn, const Message *msg, void *user_data);
 
 #ifdef _WIN32
@@ -38,27 +37,27 @@ struct DogAgentCtx {
     DogAgentStatus status;
     char relay_url[256];
 
-    /* Identity */
+    
     uint8_t my_id[16];
     uint8_t my_secret[32];
     uint8_t my_pub[32];
 
-    /* Peer */
+    
     uint8_t peer_id[16];
     uint8_t peer_pub[32];
     uint8_t shared_key[32];
 
-    /* Connections */
+    
     int lan_fd;
     TcpConn *tcp_conn;
     TcpConn *tcp_server;
 
-    /* Binding */
+    
     BindingInfo binding;
     char binding_path[512];
     char config_dir[512];
 
-    /* Callbacks */
+    
     OnCommandCallback on_command;
     void *on_command_data;
     OnResultCallback on_result;
@@ -112,20 +111,20 @@ DogAgentCtx* dogagent_init(DogAgentRole role)
     ctx->status = STATUS_DISCONNECTED;
     ctx->lan_fd = -1;
 
-    /* Seed random */
+    
     srand((unsigned int)time(NULL));
 
-    /* Generate identity */
+    
     crypto_keygen(ctx->my_pub, ctx->my_secret);
     generate_random_id(ctx->my_id);
 
-    /* Get config directory */
+    
     get_config_dir(ctx->config_dir, sizeof(ctx->config_dir));
 
-    /* Create config directory if it doesn't exist */
+    
     mkdir(ctx->config_dir, 0755);
 
-    /* Set binding path */
+    
     snprintf(ctx->binding_path, sizeof(ctx->binding_path),
              "%s/binding.enc", ctx->config_dir);
 
@@ -180,10 +179,10 @@ int dogagent_start_binding(DogAgentCtx *ctx, char *pairing_code, size_t code_len
 {
     if (!ctx || !pairing_code) return -1;
 
-    /* Generate pairing code */
+    
     generate_pairing_code(pairing_code, 6);
 
-    /* Start UDP listener for discovery */
+    
     ctx->lan_fd = lan_discover_start_listen(DOGAGENT_PORT_DISCOVER);
     if (ctx->lan_fd < 0) return -1;
 
@@ -197,10 +196,10 @@ static void on_relay_message(const uint8_t *from_id, const uint8_t *data,
     DogAgentCtx *ctx = (DogAgentCtx*)user_data;
     if (!ctx) return;
 
-    /* Store peer ID */
+    
     memcpy(ctx->peer_id, from_id, 16);
 
-    /* Create a temporary Message to dispatch */
+    
     if (data_len >= sizeof(MsgHeader)) {
         Message msg;
         memset(&msg, 0, sizeof(msg));
@@ -209,7 +208,7 @@ static void on_relay_message(const uint8_t *from_id, const uint8_t *data,
         if (payload_len > DOGAGENT_MAX_MSG) payload_len = DOGAGENT_MAX_MSG;
         memcpy(msg.payload, data + sizeof(MsgHeader), payload_len);
 
-        /* Dispatch to message handler */
+        
         on_message(NULL, &msg, user_data);
     }
 }
@@ -219,7 +218,7 @@ int dogagent_connect(DogAgentCtx *ctx)
     if (!ctx) return -1;
 
     if (ctx->mode == MODE_LAN || ctx->mode == MODE_AUTO) {
-        /* Try LAN first */
+        
         ctx->lan_fd = lan_discover_start_listen(DOGAGENT_PORT_DISCOVER);
         if (ctx->lan_fd >= 0) {
             ctx->mode = MODE_LAN;
@@ -229,14 +228,14 @@ int dogagent_connect(DogAgentCtx *ctx)
     }
 
     if (ctx->mode == MODE_CLOUD || ctx->mode == MODE_AUTO) {
-        /* Connect to relay server */
+        
         if (ctx->relay_url[0] != '\0') {
             if (relay_init(ctx->relay_url, ctx->my_id) == 0) {
                 relay_set_callback(on_relay_message, ctx);
                 ctx->mode = MODE_CLOUD;
                 ctx->status = STATUS_CONNECTED;
 
-                /* Notify connect callback */
+                
                 if (ctx->on_connect) {
                     ctx->on_connect(ctx->relay_url, ctx->on_connect_data);
                 }
@@ -255,13 +254,13 @@ int dogagent_send_command(DogAgentCtx *ctx, const char *command)
     if (ctx->role != ROLE_MASTER) return -1;
 
     if (ctx->mode == MODE_LAN && ctx->tcp_conn) {
-        /* LAN mode: use TCP */
+        
         size_t cmd_len = strlen(command);
         return tcp_send_msg(ctx->tcp_conn, MSG_COMMAND,
                             (const uint8_t*)command, (uint32_t)cmd_len);
     } else if (ctx->mode == MODE_CLOUD) {
-        /* Cloud mode: use relay */
-        /* Build protocol message */
+        
+        
         uint8_t msg_buf[DOGAGENT_MAX_MSG];
         MsgHeader hdr;
         memset(&hdr, 0, sizeof(hdr));
@@ -285,7 +284,7 @@ int dogagent_send_result(DogAgentCtx *ctx, const char *command_id,
     if (ctx->status != STATUS_CONNECTED) return -1;
     if (ctx->role != ROLE_DOG) return -1;
 
-    /* Build JSON result: {"command_id":"...","success":true,"result":"...","error":"..."} */
+    
     char json[68000];
     int len = snprintf(json, sizeof(json),
         "{\"command_id\":\"%s\",\"success\":%s,\"result\":\"%s\",\"error\":\"%s\"}",
@@ -297,11 +296,11 @@ int dogagent_send_result(DogAgentCtx *ctx, const char *command_id,
     if (len < 0 || (size_t)len >= sizeof(json)) return -1;
 
     if (ctx->mode == MODE_LAN && ctx->tcp_conn) {
-        /* LAN mode: use TCP */
+        
         return tcp_send_msg(ctx->tcp_conn, MSG_COMMAND_RESULT,
                             (const uint8_t*)json, (uint32_t)len);
     } else if (ctx->mode == MODE_CLOUD) {
-        /* Cloud mode: use relay */
+        
         uint8_t msg_buf[DOGAGENT_MAX_MSG];
         MsgHeader hdr;
         memset(&hdr, 0, sizeof(hdr));
@@ -331,17 +330,17 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
 
     switch (msg->header.msg_type) {
         case MSG_COMMAND:
-            /* Dog received a command */
+            
             if (ctx->role == ROLE_DOG && ctx->on_command) {
                 DogAgentCommand cmd;
                 memset(&cmd, 0, sizeof(cmd));
 
-                /* Parse JSON payload: {"id":"...","text":"...","level":N} */
+                
                 const char *payload = (const char*)msg->payload;
-                /* Simple JSON parsing - extract fields */
+                
                 const char *p;
 
-                /* Extract id */
+                
                 p = strstr(payload, "\"id\"");
                 if (p) {
                     p = strchr(p, ':');
@@ -357,7 +356,7 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
                     }
                 }
 
-                /* Extract text */
+                
                 p = strstr(payload, "\"text\"");
                 if (p) {
                     p = strchr(p, ':');
@@ -373,7 +372,7 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
                     }
                 }
 
-                /* Extract level */
+                
                 p = strstr(payload, "\"level\"");
                 if (p) {
                     p = strchr(p, ':');
@@ -383,7 +382,7 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
                     }
                 }
 
-                /* Default level */
+                
                 if (cmd.level == 0) cmd.level = CMD_LEVEL_SIMPLE;
 
                 ctx->on_command(&cmd, ctx->on_command_data);
@@ -391,16 +390,16 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
             break;
 
         case MSG_COMMAND_RESULT:
-            /* Master received a result */
+            
             if (ctx->role == ROLE_MASTER && ctx->on_result) {
                 DogAgentResult result;
                 memset(&result, 0, sizeof(result));
 
-                /* Parse JSON payload: {"command_id":"...","success":true,"result":"...","error":"..."} */
+                
                 const char *payload = (const char*)msg->payload;
                 const char *p;
 
-                /* Extract command_id */
+                
                 p = strstr(payload, "\"command_id\"");
                 if (p) {
                     p = strchr(p, ':');
@@ -416,7 +415,7 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
                     }
                 }
 
-                /* Extract success */
+                
                 p = strstr(payload, "\"success\"");
                 if (p) {
                     p = strchr(p, ':');
@@ -427,7 +426,7 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
                     }
                 }
 
-                /* Extract result */
+                
                 p = strstr(payload, "\"result\"");
                 if (p) {
                     p = strchr(p, ':');
@@ -443,7 +442,7 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
                     }
                 }
 
-                /* Extract error */
+                
                 p = strstr(payload, "\"error\"");
                 if (p) {
                     p = strchr(p, ':');
@@ -464,14 +463,14 @@ static void on_message(TcpConn *conn, const Message *msg, void *user_data)
             break;
 
         case MSG_HEARTBEAT:
-            /* Update peer status */
+            
             if (ctx->on_status) {
                 ctx->on_status(STATUS_CONNECTED, ctx->on_status_data);
             }
             break;
 
         case MSG_STATUS_RESPONSE:
-            /* Update dog status */
+            
             if (ctx->on_status) {
                 ctx->on_status(ctx->status, ctx->on_status_data);
             }
@@ -483,14 +482,14 @@ void dogagent_run(DogAgentCtx *ctx)
 {
     if (!ctx) return;
 
-    /* Start TCP server for incoming connections (LAN mode) */
+    
     if (ctx->mode == MODE_LAN || ctx->mode == MODE_AUTO) {
         ctx->tcp_server = tcp_server_start(DOGAGENT_PORT_TCP, on_message, ctx);
     }
 
     while (ctx->status != STATUS_DISCONNECTED) {
         if (ctx->mode == MODE_LAN) {
-            /* LAN mode: broadcast and listen */
+            
             if (ctx->lan_fd >= 0) {
                 BroadcastMsg bcast;
                 memset(&bcast, 0, sizeof(bcast));
@@ -501,11 +500,11 @@ void dogagent_run(DogAgentCtx *ctx)
 
                 lan_discover_send_broadcast(ctx->lan_fd, &bcast);
 
-                /* Check for incoming broadcasts */
+                
                 BroadcastMsg incoming;
                 if (lan_discover_recv_broadcast(ctx->lan_fd, &incoming) == 0) {
                     if (incoming.magic == DOGAGENT_MAGIC) {
-                        /* Found peer, connect */
+                        
                         struct in_addr addr;
                         addr.s_addr = incoming.ip_addr;
                         char *peer_ip = inet_ntoa(addr);
@@ -516,7 +515,7 @@ void dogagent_run(DogAgentCtx *ctx)
                             ctx->status = STATUS_CONNECTED;
                             memcpy(ctx->peer_id, incoming.id, 16);
 
-                            /* Notify connect callback */
+                            
                             if (ctx->on_connect) {
                                 ctx->on_connect(peer_ip, ctx->on_connect_data);
                             }
@@ -525,20 +524,20 @@ void dogagent_run(DogAgentCtx *ctx)
                 }
             }
 
-            /* Run TCP event loop */
+            
             tcp_run_loop();
 
         } else if (ctx->mode == MODE_CLOUD) {
-            /* Cloud mode: run relay event loop */
+            
             if (relay_is_connected()) {
                 relay_run();
             } else {
-                /* Disconnected from relay */
+                
                 ctx->status = STATUS_DISCONNECTED;
             }
         }
 
-        /* Small delay to prevent busy-waiting */
+        
         sleep_sec(1);
     }
 }

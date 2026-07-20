@@ -23,9 +23,9 @@ int binding_generate(BindingInfo *b,
 
 int binding_save(const BindingInfo *b, const char *path, const char *passphrase)
 {
-    /* Derive encryption key from passphrase using Argon2 */
+    
     uint8_t enc_key[CRYPTO_KEY_SIZE];
-    uint8_t salt[16] = {0}; /* Should use random salt in production */
+    uint8_t salt[16] = {0}; 
     crypto_pwhash(enc_key, CRYPTO_KEY_SIZE,
                   passphrase, strlen(passphrase),
                   salt,
@@ -33,11 +33,11 @@ int binding_save(const BindingInfo *b, const char *path, const char *passphrase)
                   crypto_pwhash_MEMLIMIT_INTERACTIVE,
                   crypto_pwhash_ALG_ARGON2ID13);
 
-    /* Encrypt the binding */
+    
     uint8_t nonce[CRYPTO_NONCE_SIZE];
     randombytes_buf(nonce, CRYPTO_NONCE_SIZE);
 
-    uint8_t ciphertext[sizeof(BindingInfo) + 16]; /* +16 for auth tag */
+    uint8_t ciphertext[sizeof(BindingInfo) + 16]; 
     size_t ct_len;
     if (crypto_encrypt(ciphertext, &ct_len,
                        (const uint8_t *)b, sizeof(*b),
@@ -45,7 +45,7 @@ int binding_save(const BindingInfo *b, const char *path, const char *passphrase)
         return -1;
     }
 
-    /* Write: salt(16) + nonce(24) + ciphertext */
+    
     FILE *f = fopen(path, "wb");
     if (!f) return -1;
 
@@ -61,7 +61,7 @@ int binding_load(BindingInfo *b, const char *path, const char *passphrase)
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
 
-    /* Read salt, nonce, ciphertext */
+    
     uint8_t salt[16];
     uint8_t nonce[CRYPTO_NONCE_SIZE];
     if (fread(salt, 1, 16, f) != 16 ||
@@ -82,7 +82,7 @@ int binding_load(BindingInfo *b, const char *path, const char *passphrase)
     }
     fclose(f);
 
-    /* Derive key from passphrase */
+    
     uint8_t enc_key[CRYPTO_KEY_SIZE];
     crypto_pwhash(enc_key, CRYPTO_KEY_SIZE,
                   passphrase, strlen(passphrase),
@@ -91,7 +91,7 @@ int binding_load(BindingInfo *b, const char *path, const char *passphrase)
                   crypto_pwhash_MEMLIMIT_INTERACTIVE,
                   crypto_pwhash_ALG_ARGON2ID13);
 
-    /* Decrypt */
+    
     size_t pt_len;
     if (crypto_decrypt((uint8_t *)b, &pt_len,
                        ciphertext, ct_len,
@@ -101,7 +101,7 @@ int binding_load(BindingInfo *b, const char *path, const char *passphrase)
     }
     free(ciphertext);
 
-    /* Verify magic */
+    
     if (b->magic != BINDING_MAGIC) return -1;
     return 0;
 }

@@ -10,7 +10,7 @@ int msg_header_serialize(const MsgHeader *hdr, uint8_t *buf, size_t buf_len)
     uint32_t msg_id = hdr->msg_id;
     uint32_t payload_len = hdr->payload_len;
 
-    /* Network byte order (big endian) */
+    
     buf[0]  = (magic >> 24) & 0xFF;
     buf[1]  = (magic >> 16) & 0xFF;
     buf[2]  = (magic >> 8)  & 0xFF;

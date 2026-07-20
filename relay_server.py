@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-DogAgent 中继服务器
-支持 WebSocket 和 HTTP 长轮询两种连接方式
-"""
 
 import sys
 import os
@@ -17,7 +13,6 @@ from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import urllib.parse
 
-# Windows 终端编码修复
 if platform.system() == 'Windows':
     import subprocess
     subprocess.run('chcp 65001', shell=True, capture_output=True)
@@ -31,18 +26,17 @@ except ImportError:
     HAS_WEBSOCKETS = False
     print("⚠ websockets 未安装，仅支持 HTTP 长轮询模式")
 
-
 class RelayServer:
-    """中继服务器 - 支持 WebSocket 和 HTTP 长轮询"""
+    
 
     def __init__(self, host='0.0.0.0', port=8765):
         self.host = host
         self.port = port
-        self.clients = {}  # {client_id: {'role': ..., 'messages': [], 'websocket': ...}}
-        self.auth_tokens = {}  # {token: client_id}
+        self.clients = {}
+        self.auth_tokens = {}
 
     def handle_http_request(self, handler):
-        """处理 HTTP 请求"""
+        
         path = handler.path
         method = handler.command
 
@@ -67,7 +61,7 @@ class RelayServer:
             return {'error': 'Not found'}
 
     def _handle_register_http(self, handler):
-        """处理 HTTP 注册请求"""
+        
         try:
             content_length = int(handler.headers.get('Content-Length', 0))
             body = handler.rfile.read(content_length)
@@ -79,13 +73,10 @@ class RelayServer:
             if not role:
                 return {'error': 'Role is required'}
 
-            # 生成客户端 ID
             client_id = str(uuid.uuid4())[:8]
 
-            # 生成认证令牌
             auth_token = hashlib.sha256(f"{client_id}:{time.time()}".encode()).hexdigest()[:16]
 
-            # 存储客户端信息
             self.clients[client_id] = {
                 'role': role,
                 'pairing_code': pairing_code,
@@ -109,7 +100,7 @@ class RelayServer:
             return {'error': str(e)}
 
     def _handle_poll(self, client_id):
-        """处理消息轮询"""
+        
         if client_id not in self.clients:
             return {'error': 'Client not found'}
 
@@ -123,13 +114,12 @@ class RelayServer:
         }
 
     def _handle_relay_http(self, handler):
-        """处理 HTTP 中继请求"""
+        
         try:
             content_length = int(handler.headers.get('Content-Length', 0))
             body = handler.rfile.read(content_length)
             data = json.loads(body.decode('utf-8'))
 
-            # 从 Authorization 头获取发送者 ID
             auth_header = handler.headers.get('Authorization', '')
             sender_id = None
             if auth_header.startswith('Bearer '):
@@ -137,7 +127,7 @@ class RelayServer:
                 sender_id = self.auth_tokens.get(token)
 
             if not sender_id:
-                # 尝试从 data 中获取
+
                 sender_id = data.get('sender_id')
 
             target_id = data.get('target_id')
@@ -150,7 +140,6 @@ class RelayServer:
             if target_id not in self.clients:
                 return {'error': 'Target client not found'}
 
-            # 转发消息
             relay_msg = {
                 'type': 'relay',
                 'from_id': sender_id,
@@ -165,7 +154,7 @@ class RelayServer:
             return {'error': str(e)}
 
     def _handle_disconnect(self, client_id):
-        """处理断开连接"""
+        
         if client_id in self.clients:
             client = self.clients[client_id]
             auth_token = client.get('auth_token')
@@ -177,7 +166,7 @@ class RelayServer:
         return {'error': 'Client not found'}
 
     async def handle_websocket(self, websocket):
-        """处理 WebSocket 连接"""
+        
         client_id = None
         try:
             async for message in websocket:
@@ -209,7 +198,7 @@ class RelayServer:
                 print(f"❌ WebSocket 客户端断开: {client_id}")
 
     async def _process_websocket_message(self, websocket, data, client_id):
-        """处理 WebSocket 消息"""
+        
         msg_type = data.get('type')
 
         if msg_type == 'register':
@@ -249,7 +238,6 @@ class RelayServer:
 
             target_client = self.clients[target_id]
 
-            # 如果目标有 WebSocket 连接，直接发送
             if 'websocket' in target_client:
                 try:
                     relay_msg = {
@@ -263,7 +251,6 @@ class RelayServer:
                 except:
                     pass
 
-            # 否则添加到消息队列
             relay_msg = {
                 'type': 'relay',
                 'from_id': client_id,
@@ -279,7 +266,7 @@ class RelayServer:
         return {'type': 'error', 'message': 'Unknown message type'}
 
     async def start_websocket(self):
-        """启动 WebSocket 服务器"""
+        
         if not HAS_WEBSOCKETS:
             return
 
@@ -288,7 +275,7 @@ class RelayServer:
             await asyncio.Future()
 
     def start_http(self):
-        """启动 HTTP 服务器"""
+        
         server = self
         port = self.port
 
@@ -309,14 +296,14 @@ class RelayServer:
                 self.wfile.write(json.dumps(response).encode('utf-8'))
 
             def log_message(self, format, *args):
-                pass  # 禁用日志
+                pass
 
         httpd = HTTPServer((self.host, port), RequestHandler)
         print(f"  📡 HTTP 服务器: http://{self.host}:{port}")
         httpd.serve_forever()
 
     async def start(self):
-        """启动服务器"""
+        
         print("=" * 60)
         print("🐕 DogAgent 中继服务器")
         print("=" * 60)
@@ -324,17 +311,14 @@ class RelayServer:
         print(f"  监听地址: {self.host}:{self.port}")
         print()
 
-        # 启动 HTTP 服务器（在单独线程中）
         http_thread = threading.Thread(target=self.start_http, daemon=True)
         http_thread.start()
 
-        # 启动 WebSocket 服务器
         if HAS_WEBSOCKETS:
             await self.start_websocket()
         else:
             print("  ⚠ WebSocket 不可用，仅支持 HTTP 模式")
             await asyncio.Future()
-
 
 def main():
     import argparse
@@ -350,7 +334,6 @@ def main():
         asyncio.run(server.start())
     except KeyboardInterrupt:
         print("\n服务器已停止")
-
 
 if __name__ == '__main__':
     main()
