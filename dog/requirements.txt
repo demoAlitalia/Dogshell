@@ -1,0 +1,19 @@
+# 狗狗端依赖
+# 最小化依赖，仅使用 Python 标准库
+
+# 无外部依赖！
+# 所有功能均使用 Python 标准库实现：
+# - socket: 网络通信
+# - hashlib: 加密哈希
+# - hmac: 消息认证
+# - secrets: 安全随机数
+# - json: 数据序列化
+# - threading: 多线程
+# - http.client: HTTP 客户端
+# - subprocess: 命令执行
+
+# 狗狗端设计原则：
+# 1. 零外部依赖 - 无需 pip install
+# 2. 轻量级 - 可打包为单文件
+# 3. 自适应 - 自动选择通信方式
+# 4. 自主运行 - 无需主人干预
